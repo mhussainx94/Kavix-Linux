@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Kavix: Scan Downloads
+Comment=Scan your Downloads folder for malware
+Exec=sh -c 'kavix scan "$HOME/Downloads"; echo; read -p "Press Enter to close" _'
+Icon=kavix
+Terminal=true
+Categories=System;Security;

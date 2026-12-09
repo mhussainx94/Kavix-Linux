@@ -1,0 +1,4 @@
+#!/usr/bin/python3 -I
+import sys
+from kavix.notifier import main
+sys.exit(main())

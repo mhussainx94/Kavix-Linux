@@ -1,0 +1,29 @@
+# local dev state and outputs
+dev/
+build/
+bench-out/
+*.log
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+# never commit these
+*.iso
+*.cvd
+*.cld
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.vmdk
+*.vmx
+*.vmem
+*.nvram
+.env
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

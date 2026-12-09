@@ -1,0 +1,11 @@
+# Kavix runtime packages, appended to the Kali live package list
+clamav
+clamav-daemon
+clamav-freshclam
+python3
+libnotify-bin
+strace
+sqlite3
+util-linux
+procps
+nftables

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Dev wrapper: run kavixd in the foreground from this repo, e.g. scripts/kxd --config dev/kavix-dev.toml
+SRC="$(cd "$(dirname "$0")/../src" && pwd)"
+exec python3 -I -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from kavix.daemon import main; sys.exit(main(sys.argv[1:]))' "$SRC" "$@"

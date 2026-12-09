@@ -1,0 +1,37 @@
+# Kavix configuration — reload with: sudo systemctl reload kavixd
+[daemon]
+socket = "/run/kavix/kavixd.sock"
+database = "/var/lib/kavix/events.db"
+retention_days = 30
+scan_workers = 4
+
+[engines]
+order = ["hash", "clamd", "clamscan"]
+clamd_conf = "/etc/clamav/clamd.conf"
+clamscan_fallback = true
+hash_db = "/usr/share/kavix/signatures/sha256.txt"
+
+[watcher]
+enabled = true
+# non-recursive inotify watches; globs are re-checked every 30 s
+dirs = ["/tmp", "/var/tmp", "/dev/shm", "/home/*/Downloads"]
+ignore_suffixes = [".part", ".crdownload", ".tmp"]
+max_bytes = 104857600
+
+[sentinel]
+enabled = true
+interval_seconds = 5
+cpu_percent = 80
+cpu_samples = 3
+zombie_threshold = 3
+cpu_allowlist = ["/usr/sbin/clamd", "/usr/bin/freshclam", "/usr/lib/xorg/Xorg"]
+
+[deadlock]
+enabled = true
+interval_seconds = 10
+
+[quarantine]
+vault = "/var/lib/kavix-quarantine"
+
+[notify]
+min_severity = "medium"

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Kali live-build hook: runs inside the ISO chroot after packages and includes are in place.
+set -e
+/usr/lib/kavix/postinst.sh --chroot
+
+# Branding (best effort): point the XFCE desktop and login screen at the Kavix wallpaper
+W=/usr/share/backgrounds/kavix/kavix-wallpaper.png
+[ -f "$W" ] || exit 0
+for f in /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml \
+         /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml; do
+  [ -f "$f" ] && sed -i -E "s#(name=\"(last-image|image-path)\"[^>]*value=\")[^\"]*#\1$W#g" "$f" || true
+done
+if update-alternatives --list desktop-background >/dev/null 2>&1; then
+  update-alternatives --install /usr/share/images/desktop-base/desktop-background desktop-background "$W" 100 >/dev/null 2>&1 || true
+  update-alternatives --set desktop-background "$W" >/dev/null 2>&1 || true
+fi
+if [ -f /etc/lightdm/lightdm-gtk-greeter.conf ]; then
+  sed -i -E "s#^\#?background=.*#background=$W#" /etc/lightdm/lightdm-gtk-greeter.conf || true
+fi
+exit 0

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Kavix Security Center
+Comment=Live security dashboard (kavix top)
+Exec=kavix top
+Icon=kavix
+Terminal=true
+Categories=System;Security;
+Keywords=kavix;security;antivirus;malware;

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Kavix desktop alerts
+Comment=Shows Kavix threat, process and deadlock alerts
+Exec=kavix-notify
+Icon=kavix
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

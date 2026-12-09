@@ -1,0 +1,49 @@
+[Unit]
+Description=Kavix Security Daemon
+After=local-fs.target clamav-daemon.service
+Wants=clamav-daemon.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=/usr/sbin/kavixd
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3
+WatchdogSec=30
+User=kavix
+Group=kavix
+RuntimeDirectory=kavix
+RuntimeDirectoryMode=0755
+StateDirectory=kavix
+StateDirectoryMode=0750
+# least privilege: read any file for scanning, read /proc/PID/exe of any process — nothing else
+AmbientCapabilities=CAP_DAC_READ_SEARCH CAP_SYS_PTRACE
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_SYS_PTRACE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+# the watcher must see the real /tmp
+PrivateTmp=no
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+UMask=0027
+# CPU scheduling: whole service is low priority; scan worker threads also switch themselves to SCHED_IDLE
+Nice=10
+CPUWeight=20
+IOSchedulingClass=idle
+MemoryMax=300M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

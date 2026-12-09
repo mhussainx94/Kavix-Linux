@@ -1,0 +1,10 @@
+[project]
+name = "kavix"
+version = "0.1.0"
+description = "Kavix Linux — OS-level defence for Kali (CS 330 Operating Systems project)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = ["integration: needs Kali with clamd / systemd (set KAVIX_INTEGRATION=1)"]

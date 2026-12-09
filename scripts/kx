@@ -1,0 +1,4 @@
+#!/bin/sh
+# Dev wrapper: run the kavix CLI straight from this repo (works with sudo too).
+SRC="$(cd "$(dirname "$0")/../src" && pwd)"
+exec python3 -I -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from kavix.cli import main; sys.exit(main(sys.argv[1:]))' "$SRC" "$@"

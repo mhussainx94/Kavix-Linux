@@ -1,0 +1,8 @@
+
+  K A V I X   L I N U X   —  OS-level defence for Kali
+
+  kavix status      daemon, engines, threads        kavix top        live dashboard
+  kavix scan DIR    multi-threaded malware scan     kavix deadlock   wait-for graph
+  kavix ps --tree   processes from /proc            kavix audit      hardening score
+  Demos: /usr/share/kavix/demos   ·   test file: kavix eicar
+
