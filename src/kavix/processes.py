@@ -38,11 +38,25 @@ def looks_like_kernel_thread_name(p: procfs.Proc) -> bool:
     return bool(cmd) and cmd.startswith("[") and cmd.endswith("]")
 
 
+def zombie_parents(snap: dict[int, procfs.Proc], threshold: int = 3) -> dict[tuple[int, int], int]:
+    """(pid, starttime) of every parent with >= threshold zombie children -> zombie count.
+    PID 1 (init reaps orphans in bursts) and kernel threads are never reported."""
+    zombies = Counter(p.ppid for p in snap.values() if p.state == "Z")
+    out = {}
+    for ppid, n in zombies.items():
+        par = snap.get(ppid)
+        if n >= threshold and ppid > 1 and par is not None and not par.is_kernel_thread:
+            out[(ppid, par.starttime)] = n
+    return out
+
+
 def indicators(snap: dict[int, procfs.Proc], cpu_hist: dict[int, list[float]] | None,
                cpu_percent: float = 80, cpu_samples: int = 3, zombie_threshold: int = 3,
-               cpu_allowlist: tuple = ()) -> list[Finding]:
+               cpu_allowlist: tuple = (), prev_zombie_parents: set | None = None) -> list[Finding]:
+    """One-sample indicators. If `prev_zombie_parents` is given (daemon), K-PROC-005 additionally requires the
+    parent to have been over the threshold in the previous sample too (2 consecutive samples)."""
     out = []
-    zombies = Counter(p.ppid for p in snap.values() if p.state == "Z")
+    zparents = zombie_parents(snap, zombie_threshold)
     for p in snap.values():
         if p.is_kernel_thread:
             continue
@@ -59,8 +73,9 @@ def indicators(snap: dict[int, procfs.Proc], cpu_hist: dict[int, list[float]] | 
             hist = cpu_hist.get(p.pid, [])
             if len(hist) >= cpu_samples and all(x >= cpu_percent for x in hist[-cpu_samples:]):
                 add("K-PROC-004", f"{hist[-1]:.0f}% CPU")
-        if zombies.get(p.pid, 0) >= zombie_threshold:
-            add("K-PROC-005", f"{zombies[p.pid]} zombie children")
+        zkey = (p.pid, p.starttime)
+        if zkey in zparents and (prev_zombie_parents is None or zkey in prev_zombie_parents):
+            add("K-PROC-005", f"{zparents[zkey]} zombie children")
     return out
 
 

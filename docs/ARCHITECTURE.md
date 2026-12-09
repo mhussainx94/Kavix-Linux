@@ -110,7 +110,7 @@ Error: `{"v":1,"id":7,"ok":false,"error":{"code":"bad_request","message":"..."}}
 | op | args | result |
 |---|---|---|
 | `ping` | – | `{"pong":true,"version":"…"}` |
-| `status` | – | daemon pid, uptime, threads (name, tid, policy, last heartbeat), clamd state (`ready/loading/unavailable`, version, DB date), watched dirs, queue depths, event counts by severity (24 h) |
+| `status` | – | daemon pid, uptime, threads (name, tid, policy, last heartbeat), clamd state (`ready/loading/unavailable`, version, DB date), watched dirs, queue depths (`queues.scan`, `queues.scan_capacity` = 256, `queues.events`), event counts by severity (24 h) |
 | `events.query` | `limit`, `min_severity`, `since_id`, `type` | list of events |
 | `events.get` | `id` | one event or `not_found` |
 | `events.subscribe` | `min_severity` | ack, then a stream of `{"event":{…}}` lines until disconnect |
@@ -155,7 +155,7 @@ Samples `/proc` every `sentinel_interval` (default 5 s). Findings are de-duplica
 | `K-PROC-002` | exe located in `/tmp`, `/var/tmp`, `/dev/shm`, `/run/user/*` | medium | Classic drop-and-run locations |
 | `K-PROC-003` | cmdline looks like a kernel thread (`[name]`) but the process has an exe and ppid ≠ 2 | high | Name masquerading to hide in `ps` |
 | `K-PROC-004` | ≥ 80 % of one CPU for ≥ 3 consecutive samples, not in allowlist | medium | Cryptominer heuristic (CPU scheduling tie-in) |
-| `K-PROC-005` | ≥ 3 zombie children under one parent | low | Process-lifecycle bug or fork abuse |
+| `K-PROC-005` | ≥ 3 zombie children under one parent (never PID 1 or a kernel thread; the daemon requires 2 consecutive samples) | low | Process-lifecycle bug or fork abuse |
 
 For `K-PROC-001/002/003`, the sentinel also scans the running image by opening `/proc/PID/exe` (works even if the file was deleted) and passing that fd to the engines.
 
@@ -345,7 +345,7 @@ WantedBy=multi-user.target
 | `kavix deadlock [--watch] [--dot FILE]` | user (sudo for others' fds) | Wait-for graph + cycle detection |
 | `kavix audit [--json]` | user (sudo for full checks) | Hardening posture score |
 | `kavix bench threads\|sched [--out DIR]` | user | Experiments → CSV + table |
-| `kavix top` | user | curses dashboard |
+| `kavix top` | user | "Kavix Security Center" curses dashboard (read-only; `?` for keys) |
 
 Exit codes: `0` ok/no threats · `1` threat or deadlock found · `2` usage/runtime error · `3` permission denied (re-run with sudo) · `4` daemon unavailable (only for daemon-only commands).
 
@@ -426,7 +426,7 @@ Kavix-Linux/
 │   ├── engines/{__init__,hashsig,clamd,clamscan}.py
 │   ├── scanner.py  quarantine.py  watcher.py  sdnotify.py
 │   ├── processes.py  sched.py  deadlock.py  audit.py  bench.py
-│   ├── daemon.py  notifier.py  tui.py
+│   ├── daemon.py  notifier.py  tui.py  tui_model.py   # tui_model: poller thread -> snapshot; tui: drawing only
 ├── bin/{kavix,kavixd,kavix-notify}
 ├── scripts/{kx,kxd,make_wallpaper.py,plot_bench.py,collect_evidence.sh}   # dev + evidence helpers
 ├── packaging/{systemd,xdg,etc,sysctl,signatures,branding,icons}/  postinst.sh  prerm.sh

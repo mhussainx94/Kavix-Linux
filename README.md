@@ -45,7 +45,7 @@ python3 /usr/share/kavix/demos/deadlock_demo.py &
 kavix deadlock                                   # cycle, Coffman conditions, suggested victim
 kavix sched $(systemctl show -p MainPID --value kavixd) --threads
 kavix audit
-kavix top                                        # live dashboard
+kavix top                                        # Kavix Security Center (curses, read-only)
 ```
 
 ## All commands

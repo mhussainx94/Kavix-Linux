@@ -468,7 +468,7 @@ def cmd_bench(cfg, a):
 
 def cmd_top(cfg, a):
     from kavix import tui
-    tui.run(cfg["daemon"]["socket"])
+    tui.run(cfg)
     return EXIT_OK
 
 

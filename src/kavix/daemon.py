@@ -252,7 +252,8 @@ class Kavixd:
         return {"version": __version__, "pid": os.getpid(), "uptime_s": round(time.time() - self.started),
                 "config": self.cfg.get("_path"), "threads": threads, "engines": engines, "signatures": sig_info,
                 "watched_dirs": self.watcher.dirs if self.watcher else [],
-                "queues": {"scan": self.scan_q.qsize(), "events": self.event_q.qsize()},
+                "queues": {"scan": self.scan_q.qsize(), "scan_capacity": self.scan_q.maxsize,
+                           "events": self.event_q.qsize()},
                 "stats": stats, "counts_24h": counts, "subscribers": nsubs}
 
     # ------------------------------------------------------------------ watcher (producer)
@@ -329,6 +330,7 @@ class Kavixd:
         cooldown: dict[tuple, float] = {}
         scanned: set[tuple] = set()
         prev, prev_t = procfs.snapshot(), time.monotonic()
+        prev_zombies: set[tuple[int, int]] = set()      # K-PROC-005 needs 2 consecutive samples
         me = os.getpid()
         while not self.stopping.is_set():
             for _ in range(scfg["interval_seconds"]):
@@ -345,7 +347,9 @@ class Kavixd:
                 hist.setdefault(pid, deque(maxlen=scfg["cpu_samples"])).append(pct)
             cur.pop(me, None)
             found = processes.indicators(cur, {p: list(h) for p, h in hist.items()}, scfg["cpu_percent"],
-                                         scfg["cpu_samples"], scfg["zombie_threshold"], tuple(scfg["cpu_allowlist"]))
+                                         scfg["cpu_samples"], scfg["zombie_threshold"], tuple(scfg["cpu_allowlist"]),
+                                         prev_zombie_parents=prev_zombies)
+            prev_zombies = set(processes.zombie_parents(cur, scfg["zombie_threshold"]))
             self.findings = [f.to_dict() for f in found]
             now = time.time()
             for f in found:
