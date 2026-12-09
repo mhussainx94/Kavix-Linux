@@ -63,6 +63,8 @@ class Kavixd:
         self.stats = {"files_scanned": 0, "threats": 0, "indicators": 0, "deadlocks": 0,
                       "dropped_jobs": 0, "dropped_events": 0}
         self.heartbeats: dict[str, float] = {}
+        self.engine_warned: dict[str, float] = {}                 # engine -> monotonic time of last warning
+        self.engine_warn_lock = threading.Lock()                  # leaf lock, never held during I/O
         self.engines = build_engines(cfg)
         self.clamd = next((e for e in self.engines if e.name == "clamd"), None)
         self.findings: list[dict] = []
@@ -292,6 +294,8 @@ class Kavixd:
             if job is None:
                 return
             res = scan_path(self.engines, job.path, self.cfg["watcher"]["max_bytes"], follow=job.follow)
+            if res.status != "skipped":
+                self.warn_engine_errors(job.path, res.errors)
             if res.status in ("clean", "infected"):
                 self.bump("files_scanned")
             if res.status == "infected":
@@ -300,7 +304,22 @@ class Kavixd:
                 what = f"process {job.pid} binary" if job.pid else os.path.basename(job.path)
                 self.emit(Event("threat.detected", "high", f"Malware detected: {what} ({names})", job.origin,
                                 rule="K-SCAN-001", pid=job.pid, target=job.path, sha256=res.sha256,
-                                details={"detections": res.detections, "origin": job.origin}))
+                                details={"detections": res.detections, "origin": job.origin,
+                                         "errors": res.errors}))
+
+    def warn_engine_errors(self, path: str, errors: list[str], interval: float = 60.0):
+        """Log engine errors at WARNING, at most once per `interval` seconds per engine."""
+        now = time.monotonic()
+        for err in errors:
+            engine = err.split(":", 1)[0].split()[0] if err.strip() else "?"
+            with self.engine_warn_lock:
+                last = self.engine_warned.get(engine)
+                due = last is None or now - last >= interval
+                if due:
+                    self.engine_warned[engine] = now
+            if due:
+                log.warning("engine %s error scanning %s: %s (further %s errors suppressed for %ds)",
+                            engine, path, err, engine, int(interval))
 
     # ------------------------------------------------------------------ process sentinel
     def sentinel_loop(self):

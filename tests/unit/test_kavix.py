@@ -9,7 +9,7 @@ import time
 import pytest
 
 from kavix import audit, config, deadlock, procfs, processes, quarantine, sdnotify, watcher
-from kavix.engines.clamd import parse_reply
+from kavix.engines.clamd import ClamdEngine, parse_reply, parse_size
 from kavix.engines.hashsig import HashEngine
 from kavix.events import Event, EventStore
 from kavix.ipc import Client, IPCError, Server
@@ -71,6 +71,141 @@ def test_parse_reply():
     assert parse_reply("1: Eicar-Test-Signature FOUND\0") == ("infected", "Eicar-Test-Signature")
     assert parse_reply("1: OK\0") == ("clean", None)
     assert parse_reply("1: lstat() failed ERROR\0")[0] == "error"
+
+
+class FakeClamd:
+    """Minimal clamd on a Unix socket. FILDES -> `fildes_reply`; INSTREAM -> records chunks, answers FOUND."""
+
+    def __init__(self, path: str, fildes_reply: bytes = b"1: OK\0"):
+        self.fildes_reply = fildes_reply
+        self.commands: list[bytes] = []
+        self.chunk_sizes: list[int] = []
+        self.streamed = b""
+        self.srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.srv.bind(path)
+        self.srv.listen(4)
+        self.srv.settimeout(5)
+        self.thread = threading.Thread(target=self._serve, daemon=True)
+        self.thread.start()
+
+    def _serve(self):
+        while True:
+            try:
+                conn, _ = self.srv.accept()
+            except OSError:
+                return
+            with conn:
+                conn.settimeout(5)
+                self._handle(conn)
+
+    def _handle(self, conn):
+        buf = bytearray()
+
+        def fill(n):
+            while len(buf) < n:
+                data, fds, _, _ = socket.recv_fds(conn, 65536, 4)
+                for fd in fds:
+                    os.close(fd)
+                if not data:
+                    raise EOFError
+                buf.extend(data)
+
+        try:
+            while b"\0" not in buf:
+                fill(len(buf) + 1)
+            cmd = bytes(buf[: buf.index(b"\0") + 1])
+            del buf[: len(cmd)]
+            self.commands.append(cmd)
+            if cmd == b"zFILDES\0":
+                fill(1)                      # dummy byte carrying the fd
+                conn.sendall(self.fildes_reply)
+            elif cmd == b"zINSTREAM\0":
+                while True:
+                    fill(4)
+                    (n,) = struct.unpack("!I", bytes(buf[:4]))
+                    del buf[:4]
+                    if n == 0:
+                        break
+                    fill(n)
+                    self.chunk_sizes.append(n)
+                    self.streamed += bytes(buf[:n])
+                    del buf[:n]
+                conn.sendall(b"stream: Eicar-Test-Signature FOUND\0")
+            elif cmd == b"zPING\0":
+                conn.sendall(b"PONG\0")
+        except (EOFError, OSError):
+            pass
+
+    def close(self):
+        self.srv.close()
+
+
+@pytest.fixture
+def fake_clamd(tmp_path):
+    made = []
+
+    def make(fildes_reply=b"1: OK\0", stream_max="100M"):
+        sock = str(tmp_path / "c.sock")
+        conf = tmp_path / "clamd.conf"
+        conf.write_text(f"LocalSocket {sock}\nStreamMaxLength {stream_max}\n")
+        srv = FakeClamd(sock, fildes_reply)
+        made.append(srv)
+        return srv, ClamdEngine(str(conf), timeout=5)
+
+    yield make
+    for srv in made:
+        srv.close()
+
+
+def test_parse_size():
+    assert parse_size("100M") == 100 * 1024 ** 2
+    assert parse_size("512k") == 512 * 1024
+    assert parse_size("1G") == 1024 ** 3
+    assert parse_size("4096") == 4096
+    assert parse_size(None) == parse_size("junk") == 25 * 1024 ** 2
+
+
+def test_clamd_instream_framing(tmp_path, fake_clamd):
+    srv, eng = fake_clamd()
+    payload = bytes(range(256)) * 600                     # 153600 bytes -> 64K + 64K + 22528
+    p = tmp_path / "blob.bin"
+    p.write_bytes(payload)
+    fd = os.open(p, os.O_RDONLY)
+    try:
+        v = eng._scan_instream(fd)
+    finally:
+        os.close(fd)
+    assert srv.commands == [b"zINSTREAM\0"]
+    assert srv.chunk_sizes == [65536, 65536, 22528]
+    assert srv.streamed == payload
+    assert v.status == "infected" and v.signature == "Eicar-Test-Signature"
+
+
+def test_clamd_fildes_error_falls_back_to_instream(tmp_path, fake_clamd):
+    srv, eng = fake_clamd(fildes_reply=b"1: lstat() failed: Permission denied. ERROR\0")
+    p = tmp_path / "e.com"
+    p.write_bytes(eicar_bytes())
+    fd = os.open(p, os.O_RDONLY)
+    try:
+        v = eng.scan_fd(fd, str(p))
+    finally:
+        os.close(fd)
+    assert srv.commands == [b"zFILDES\0", b"zINSTREAM\0"]
+    assert srv.streamed == eicar_bytes()
+    assert v.status == "infected" and v.signature == "Eicar-Test-Signature"
+
+
+def test_clamd_instream_too_large(tmp_path, fake_clamd):
+    srv, eng = fake_clamd(fildes_reply=b"1: denied ERROR\0", stream_max="1K")
+    p = tmp_path / "big.bin"
+    p.write_bytes(b"x" * 2048)
+    fd = os.open(p, os.O_RDONLY)
+    try:
+        v = eng.scan_fd(fd, str(p))
+    finally:
+        os.close(fd)
+    assert v.status == "error" and "too large for INSTREAM" in v.error
+    assert srv.commands == [b"zFILDES\0"]
 
 
 def test_eicar_not_in_source():
@@ -164,6 +299,18 @@ def test_daemon_rejects_non_root_action(tmp_path):
         d.handle((1, 1000, 1000), "action.report", {"type": "action.terminate"})
     assert e.value.code == "forbidden"
 
+
+
+def test_daemon_engine_warning_rate_limited(tmp_path, caplog):
+    from kavix.daemon import Kavixd
+    cfg = config.load(str(tmp_path / "none.toml"))
+    cfg["daemon"]["database"] = str(tmp_path / "e.db")
+    d = Kavixd(cfg)
+    with caplog.at_level("WARNING", logger="kavixd"):
+        d.warn_engine_errors("/a", ["clamd: FILDES: x; INSTREAM: y", "hash: boom"])
+        d.warn_engine_errors("/b", ["clamd unavailable", "clamd: again"])
+    msgs = [r.getMessage() for r in caplog.records]
+    assert len(msgs) == 2 and sum("engine clamd" in m for m in msgs) == 1
 
 # ---------------------------------------------------------------- watcher / sdnotify / config
 def test_unpack_inotify_events():

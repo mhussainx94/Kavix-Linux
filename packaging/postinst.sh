@@ -23,13 +23,19 @@ getent passwd kavix >/dev/null 2>&1 || useradd --system --gid kavix --no-create-
 install -d -o kavix -g kavix -m 0750 /var/lib/kavix
 install -d -o root -g root -m 0700 /var/lib/kavix-quarantine
 
-# 3. ClamAV: don't double RAM during signature reloads; fix DB ownership if databases were copied in
+# 3. ClamAV: don't double RAM during signature reloads; allow 100M INSTREAM scans (kavixd's fallback when
+#    AppArmor rejects fds passed from its sandboxed mount namespace); fix DB ownership if databases were copied in
 CONF=/etc/clamav/clamd.conf
 if [ -f "$CONF" ]; then
   if grep -q '^ConcurrentDatabaseReload' "$CONF"; then
     sed -i 's/^ConcurrentDatabaseReload.*/ConcurrentDatabaseReload no/' "$CONF"
   else
     echo 'ConcurrentDatabaseReload no' >> "$CONF"
+  fi
+  if grep -q '^StreamMaxLength' "$CONF"; then
+    sed -i 's/^StreamMaxLength.*/StreamMaxLength 100M/' "$CONF"
+  else
+    echo 'StreamMaxLength 100M' >> "$CONF"
   fi
 fi
 if getent passwd clamav >/dev/null 2>&1 && ls /var/lib/clamav/*.c[lv]d >/dev/null 2>&1; then
