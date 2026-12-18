@@ -48,7 +48,13 @@ if [ ! -s "$BASE" ] || [ "$REFRESH" -eq 1 ]; then
   find / -xdev \( -perm -4000 -o -perm -2000 \) -type f 2>/dev/null | sort > "$BASE" || true
 fi
 
-# 5. services
+# 5. desktop alert icon: refresh the hicolor icon cache so kavix-notify pop-ups show the Kavix icon.
+#    Optional: skip quietly when gtk-update-icon-cache is not installed, and never fail the install.
+if command -v gtk-update-icon-cache >/dev/null 2>&1 && [ -d /usr/share/icons/hicolor ]; then
+  gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+
+# 6. services
 systemctl enable kavixd.service >/dev/null 2>&1 || true
 systemctl enable clamav-daemon.service >/dev/null 2>&1 || true
 systemctl enable clamav-freshclam.service >/dev/null 2>&1 || true
