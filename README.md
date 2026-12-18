@@ -74,6 +74,12 @@ iso/build-iso.sh                 # then: the Kavix ISO (+ .sha256)
 ```
 Write the ISO to a USB stick (8 GB+) with balenaEtcher or Rufus in DD mode, or boot it in VMware with 5 GB RAM.
 
+## Report and demo
+
+- [docs/DEMO.md](docs/DEMO.md): the 12-minute demo script and viva questions
+- [docs/ISO.md](docs/ISO.md): how to build, test and write the bootable ISO to USB
+- `scripts/collect-results.sh`: run on Kali after install to save real results in `docs/results/kali/`
+
 ## Develop
 
 ```bash
