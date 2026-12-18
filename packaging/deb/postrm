@@ -1,0 +1,17 @@
+#!/bin/sh
+# dpkg maintainer script. Removes runtime leftovers dpkg does not track (bytecode caches, SUID baseline).
+# On purge also drops /var/lib/kavix (event DB). The quarantine vault /var/lib/kavix-quarantine is kept on purpose.
+set -e
+case "$1" in
+  remove|purge)
+    find /usr/lib/python3/dist-packages/kavix -name __pycache__ -type d -prune -exec rm -r {} + 2>/dev/null || true
+    rmdir /usr/lib/python3/dist-packages/kavix/engines /usr/lib/python3/dist-packages/kavix 2>/dev/null || true
+    rm -f /usr/share/kavix/suid-baseline.txt
+    rmdir /usr/share/kavix 2>/dev/null || true
+    if [ -d /run/systemd/system ]; then systemctl daemon-reload >/dev/null 2>&1 || true; fi
+    ;;
+esac
+if [ "$1" = purge ] && [ -d /var/lib/kavix ]; then
+  rm -r /var/lib/kavix
+fi
+exit 0

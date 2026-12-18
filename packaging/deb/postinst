@@ -1,0 +1,14 @@
+#!/bin/sh
+# dpkg maintainer script: reuse packaging/postinst.sh (idempotent: the kavix user/group are created only if missing).
+set -e
+case "$1" in
+  configure)
+    if [ -d /run/systemd/system ]; then
+      /usr/lib/kavix/postinst.sh
+    else
+      # no running systemd (chroot, container): enable units only, start nothing
+      /usr/lib/kavix/postinst.sh --chroot
+    fi
+    ;;
+esac
+exit 0

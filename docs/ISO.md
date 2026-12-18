@@ -3,6 +3,31 @@
 `iso/build-iso.sh` builds a bootable live ISO with Kali's official `kali-live` (live-build) scripts and stages Kavix into it.
 **Build only on the Kali VM.** Never build in WSL: the script refuses to run on anything that is not Kali, and live-build needs root inside a real Linux system.
 
+## No space for the ISO? Use the .deb
+
+The ISO build needs at least 40 GB free. Without that much space, install Kavix on an existing Kali system as a normal Debian package (about 50 KB to download, about 400 KB installed). It installs the same files as `make install`, and dpkg tracks them, so `apt remove` removes them cleanly.
+
+```bash
+# build it (no root needed; works in WSL or on Kali)
+make deb                                   # -> dist/kavix_<version>_all.deb
+dpkg-deb -I dist/kavix_*_all.deb           # control info
+dpkg-deb -c dist/kavix_*_all.deb           # file list
+
+# install on Kali (apt also pulls in python3, clamav, clamav-daemon, clamav-freshclam, libnotify-bin)
+sudo apt install ./dist/kavix_*_all.deb
+kavix status
+
+# remove (keeps /etc/kavix, /var/lib/kavix and the vault) / purge (also drops /etc/kavix and /var/lib/kavix)
+sudo apt remove kavix
+sudo apt purge kavix
+```
+
+What the package does:
+- Its `postinst` runs `/usr/lib/kavix/postinst.sh`. That script is safe to run twice, because the `kavix` user and group are created only if missing. It enables and starts `kavixd`, or only enables it when systemd isn't running, for example in a chroot.
+- Its `prerm` runs `prerm.sh` on removal. On an upgrade it only stops the daemon.
+- Everything it ships under `/etc` is a conffile, so upgrades keep your settings.
+- The quarantine vault `/var/lib/kavix-quarantine` is never deleted, not even by a purge.
+
 ## 1. What the script does
 
 1. Checks that it is on Kali, that `git make sha256sum lb` exist, and that the build directory has **at least 40 GB free**. The build directory is `~/kavix-build` by default and must be outside the repo.

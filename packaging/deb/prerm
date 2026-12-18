@@ -1,0 +1,13 @@
+#!/bin/sh
+# dpkg maintainer script. On removal reuse packaging/prerm.sh (stop + disable kavixd).
+# On upgrade only stop the daemon; the new postinst restarts it. Data and the vault are always kept.
+set -e
+case "$1" in
+  remove|deconfigure)
+    /usr/lib/kavix/prerm.sh || true
+    ;;
+  upgrade|failed-upgrade)
+    if [ -d /run/systemd/system ]; then systemctl stop kavixd.service >/dev/null 2>&1 || true; fi
+    ;;
+esac
+exit 0

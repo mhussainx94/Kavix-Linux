@@ -1,6 +1,8 @@
 # local dev state and outputs
 dev/
 build/
+dist/
+*.deb
 bench-out/
 *.log
 # Python

@@ -72,6 +72,8 @@ sudo apt install -y git live-build cdebootstrap curl
 iso/build-iso.sh --smoke         # first: plain Kali build to prove the pipeline
 iso/build-iso.sh                 # then: the Kavix ISO (+ .sha256)
 ```
+No 40 GB for the ISO build? Run `make deb` and install `dist/kavix_<version>_all.deb` with `sudo apt install ./dist/kavix_*_all.deb` (see [docs/ISO.md](docs/ISO.md)).
+
 Write the ISO to a USB stick (8 GB+) with balenaEtcher or Rufus in DD mode, or boot it in VMware with 5 GB RAM.
 
 ## Report and demo
