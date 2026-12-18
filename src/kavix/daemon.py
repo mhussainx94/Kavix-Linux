@@ -348,8 +348,9 @@ class Kavixd:
             cur.pop(me, None)
             found = processes.indicators(cur, {p: list(h) for p, h in hist.items()}, scfg["cpu_percent"],
                                          scfg["cpu_samples"], scfg["zombie_threshold"], tuple(scfg["cpu_allowlist"]),
-                                         prev_zombie_parents=prev_zombies)
-            prev_zombies = set(processes.zombie_parents(cur, scfg["zombie_threshold"]))
+                                         prev_zombie_parents=prev_zombies,
+                                         zombie_ignore=tuple(scfg["zombie_ignore"]))
+            prev_zombies = set(processes.zombie_parents(cur, scfg["zombie_threshold"], tuple(scfg["zombie_ignore"])))
             self.findings = [f.to_dict() for f in found]
             now = time.time()
             for f in found:

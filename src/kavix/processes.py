@@ -38,25 +38,32 @@ def looks_like_kernel_thread_name(p: procfs.Proc) -> bool:
     return bool(cmd) and cmd.startswith("[") and cmd.endswith("]")
 
 
-def zombie_parents(snap: dict[int, procfs.Proc], threshold: int = 3) -> dict[tuple[int, int], int]:
+DEFAULT_ZOMBIE_IGNORE = ("systemd", "(generators)")
+
+
+def zombie_parents(snap: dict[int, procfs.Proc], threshold: int = 3,
+                   ignore: tuple = DEFAULT_ZOMBIE_IGNORE) -> dict[tuple[int, int], int]:
     """(pid, starttime) of every parent with >= threshold zombie children -> zombie count.
-    PID 1 (init reaps orphans in bursts) and kernel threads are never reported."""
+    PID 1 (init reaps orphans in bursts), kernel threads and parents whose command name (comm) is in
+    `ignore` (systemd reapers such as `systemd --user` and "(generators)") are never reported."""
     zombies = Counter(p.ppid for p in snap.values() if p.state == "Z")
     out = {}
     for ppid, n in zombies.items():
         par = snap.get(ppid)
-        if n >= threshold and ppid > 1 and par is not None and not par.is_kernel_thread:
+        if (n >= threshold and ppid > 1 and par is not None and not par.is_kernel_thread
+                and par.comm not in ignore):
             out[(ppid, par.starttime)] = n
     return out
 
 
 def indicators(snap: dict[int, procfs.Proc], cpu_hist: dict[int, list[float]] | None,
                cpu_percent: float = 80, cpu_samples: int = 3, zombie_threshold: int = 3,
-               cpu_allowlist: tuple = (), prev_zombie_parents: set | None = None) -> list[Finding]:
+               cpu_allowlist: tuple = (), prev_zombie_parents: set | None = None,
+               zombie_ignore: tuple = DEFAULT_ZOMBIE_IGNORE) -> list[Finding]:
     """One-sample indicators. If `prev_zombie_parents` is given (daemon), K-PROC-005 additionally requires the
     parent to have been over the threshold in the previous sample too (2 consecutive samples)."""
     out = []
-    zparents = zombie_parents(snap, zombie_threshold)
+    zparents = zombie_parents(snap, zombie_threshold, tuple(zombie_ignore))
     for p in snap.values():
         if p.is_kernel_thread:
             continue

@@ -192,3 +192,41 @@ def test_top_smoke_in_pty(tmp_path):
     assert p.returncode == 0, text[-2000:]
     assert "Traceback" not in text
     assert "KAVIX" in text and "unavailable" in text and "HELP" in text
+
+
+def test_kproc005_default_ignore_list_covers_systemd_reapers():
+    snap = {1: mk(1, ppid=0, comm="systemd"),
+            300: mk(300, ppid=1, comm="systemd", cmdline=["/usr/lib/systemd/systemd", "--user"]),
+            301: mk(301, ppid=1, comm="(generators)", cmdline=[]),
+            302: mk(302, ppid=1, comm="leaky")}
+    snap.update(zombies_under(1, 49, 1000))          # the Kali VM case: PID 1 with 49 zombies
+    snap.update(zombies_under(300, 5, 2000))
+    snap.update(zombies_under(301, 13, 3000))        # the Kali VM case: "(generators)" with 13 zombies
+    snap.update(zombies_under(302, 3, 4000))
+    assert set(processes.DEFAULT_ZOMBIE_IGNORE) == {"systemd", "(generators)"}
+    assert processes.zombie_parents(snap, 3) == {(302, 100): 3}
+    hits = [f.pid for f in processes.indicators(snap, None) if f.rule == "K-PROC-005"]
+    assert hits == [302]                             # a normal parent still fires
+
+
+def test_kproc005_ignore_list_is_configurable():
+    snap = {302: mk(302, ppid=1, comm="leaky"), 301: mk(301, ppid=1, comm="(generators)")}
+    snap.update(zombies_under(302, 3, 4000))
+    snap.update(zombies_under(301, 3, 5000))
+    rule = lambda **kw: sorted(f.pid for f in processes.indicators(snap, None, **kw) if f.rule == "K-PROC-005")
+    assert rule(zombie_ignore=("leaky",)) == [301]   # custom list replaces the default
+    assert rule(zombie_ignore=()) == [301, 302]      # empty list: only PID 1 / kernel threads are skipped
+    prev = set(processes.zombie_parents(snap, 3, ("leaky",)))
+    assert prev == {(301, 100)}
+
+
+def test_config_zombie_ignore_default_and_override(tmp_path):
+    from kavix import config
+    assert config.load(str(tmp_path / "missing.toml"))["sentinel"]["zombie_ignore"] == ["systemd", "(generators)"]
+    f = tmp_path / "k.toml"
+    f.write_text('[sentinel]\nzombie_ignore = ["foo"]\n')
+    assert config.load(str(f))["sentinel"]["zombie_ignore"] == ["foo"]
+    f.write_text('[sentinel]\nzombie_ignore = "foo"\n')
+    import pytest
+    with pytest.raises(ValueError):
+        config.load(str(f))

@@ -24,6 +24,10 @@ interval_seconds = 5
 cpu_percent = 80
 cpu_samples = 3
 zombie_threshold = 3
+# K-PROC-005 never fires for parents with these command names (comm, as in /proc/PID/comm):
+# systemd reaps in bursts (PID 1 is always skipped; this also covers `systemd --user`) and
+# "(generators)" is systemd's short-lived generator runner. Add names here to silence other reapers.
+zombie_ignore = ["systemd", "(generators)"]
 cpu_allowlist = ["/usr/sbin/clamd", "/usr/bin/freshclam", "/usr/lib/xorg/Xorg"]
 
 [deadlock]

@@ -279,7 +279,9 @@ def cmd_ps(cfg, a):
     if os.geteuid() != 0:
         print(ui.c("(run with sudo for full executable visibility)", "grey"))
     if a.suspicious:
-        found = processes.indicators(snap, {p: [v] for p, v in cpu.items()}, cpu_samples=1)
+        found = processes.indicators(snap, {p: [v] for p, v in cpu.items()}, cpu_samples=1,
+                                     zombie_threshold=cfg["sentinel"]["zombie_threshold"],
+                                     zombie_ignore=tuple(cfg["sentinel"]["zombie_ignore"]))
         if not found:
             ui.ok("no suspicious processes")
             return EXIT_OK
@@ -339,7 +341,8 @@ def cmd_inspect(cfg, a):
         print("  ? (needs sudo to read /proc/PID/exe)" if not p.is_kernel_thread else "  none (kernel thread)")
     sec("Indicators")
     found = [f for f in processes.indicators({p.pid: p} | {q.pid: q for q in procfs.snapshot(False).values() if q.ppid == p.pid},
-                                             None) if f.pid == p.pid]
+                                             None, zombie_threshold=cfg["sentinel"]["zombie_threshold"],
+                                             zombie_ignore=tuple(cfg["sentinel"]["zombie_ignore"])) if f.pid == p.pid]
     print("\n".join(f"  {ui.c(f.rule, 'red')} {ui.sev(f.severity)} {f.message}" for f in found) or ui.c("  none", "green"))
     if a.scan:
         from kavix.engines import build_engines

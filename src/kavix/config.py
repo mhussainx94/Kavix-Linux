@@ -35,6 +35,7 @@ DEFAULTS: dict = {
         "cpu_percent": 80,
         "cpu_samples": 3,
         "zombie_threshold": 3,
+        "zombie_ignore": ["systemd", "(generators)"],
         "cpu_allowlist": ["/usr/sbin/clamd", "/usr/bin/freshclam", "/usr/lib/xorg/Xorg"],
     },
     "deadlock": {"enabled": True, "interval_seconds": 10},

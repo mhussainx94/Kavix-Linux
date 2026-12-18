@@ -155,7 +155,7 @@ Samples `/proc` every `sentinel_interval` (default 5 s). Findings are de-duplica
 | `K-PROC-002` | exe located in `/tmp`, `/var/tmp`, `/dev/shm`, `/run/user/*` | medium | Classic drop-and-run locations |
 | `K-PROC-003` | cmdline looks like a kernel thread (`[name]`) but the process has an exe and ppid ≠ 2 | high | Name masquerading to hide in `ps` |
 | `K-PROC-004` | ≥ 80 % of one CPU for ≥ 3 consecutive samples, not in allowlist | medium | Cryptominer heuristic (CPU scheduling tie-in) |
-| `K-PROC-005` | ≥ 3 zombie children under one parent (never PID 1 or a kernel thread; the daemon requires 2 consecutive samples) | low | Process-lifecycle bug or fork abuse |
+| `K-PROC-005` | ≥ 3 zombie children under one parent (never PID 1, a kernel thread, or a parent named in `[sentinel] zombie_ignore`; the daemon requires 2 consecutive samples) | low | Process-lifecycle bug or fork abuse |
 
 For `K-PROC-001/002/003`, the sentinel also scans the running image by opening `/proc/PID/exe` (works even if the file was deleted) and passing that fd to the engines.
 
@@ -380,6 +380,10 @@ interval_seconds = 5
 cpu_percent = 80
 cpu_samples = 3
 zombie_threshold = 3
+# K-PROC-005 never fires for parents with these command names (comm, as in /proc/PID/comm):
+# systemd reaps in bursts (PID 1 is always skipped; this also covers `systemd --user`) and
+# "(generators)" is systemd's short-lived generator runner. Add names here to silence other reapers.
+zombie_ignore = ["systemd", "(generators)"]
 cpu_allowlist = ["/usr/sbin/clamd", "/usr/bin/freshclam", "/usr/lib/xorg/Xorg"]
 
 [deadlock]
