@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kavix Linux — CS 330 Operating Systems PBL</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --navy:#0A1A2F; --navy2:#11263F; --line:#1E3A5A; --teal:#2EC4B6; --teal-d:#1B8C82;
+  --ink:#E6EEF5; --mute:#8FA6BD; --amber:#F2B544; --red:#FF6B6B;
+  --sans:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Ubuntu",sans-serif;
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#050D18;color:var(--ink);font-family:var(--sans);overflow:hidden}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#deck{width:1920px;height:1080px;position:relative;transform-origin:center center;flex:none}
+.slide{position:absolute;inset:0;background:var(--navy);padding:110px 130px 120px;opacity:0;visibility:hidden;
+  transition:opacity .45s ease,visibility 0s linear .45s;display:flex;flex-direction:column;overflow:hidden}
+.slide.active{opacity:1;visibility:visible;transition:opacity .45s ease}
+.first .slide{transition:none!important}
+@media (prefers-reduced-motion:reduce){.slide,.slide.active{transition:none}}
+/* the teal "file path" running along the bottom; the dot marks where this slide sits in the system */
+.slide::after{content:"";position:absolute;left:130px;right:130px;bottom:64px;height:3px;background:var(--line)}
+.track{position:absolute;left:130px;right:130px;bottom:56px;height:20px;pointer-events:none}
+.track i{position:absolute;top:0;width:20px;height:20px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 6px rgba(46,196,182,.18)}
+.track b{position:absolute;top:-34px;font:500 22px var(--sans);color:var(--teal);white-space:nowrap;transform:translateX(-30%)}
+.num{position:absolute;right:130px;bottom:84px;font:24px var(--mono);color:var(--mute)}
+h1{font-size:120px;font-weight:700;letter-spacing:-2px;line-height:1}
+h2{font-size:66px;font-weight:650;letter-spacing:-.5px;line-height:1.1;margin-bottom:56px;max-width:1500px}
+p,li,td,th{font-size:34px;line-height:1.4}
+.sub{color:var(--mute);font-size:38px}
+ul.plain{list-style:none}
+ul.plain li{padding-left:44px;position:relative;margin-bottom:24px}
+ul.plain li::before{content:"";position:absolute;left:0;top:19px;width:16px;height:16px;border-radius:50%;border:3px solid var(--teal)}
+code,.mono{font-family:var(--mono);font-size:.88em;color:var(--teal)}
+.cols{display:grid;gap:70px;flex:1;min-height:0}
+.c2{grid-template-columns:1fr 1fr}
+.c37{grid-template-columns:1fr 1.25fr}
+.term{background:#06111F;border:2px solid var(--line);border-radius:14px;padding:30px 36px;font:28px/1.5 var(--mono);color:var(--ink);white-space:pre}
+.term .p{color:var(--teal)} .term .w{color:var(--amber)} .term .r{color:var(--red)} .term .m{color:var(--mute)}
+.shot{border:3px dashed var(--line);border-radius:14px;display:grid;place-items:center;text-align:center;color:var(--mute);
+  font-size:28px;padding:30px;min-height:0;overflow:hidden;position:relative}
+.shot img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;display:block}
+.shot.has-img{border-style:solid;padding:10px;background:#06111F}
+.shot .ph b{display:block;color:var(--amber);font-size:30px;margin-bottom:12px}
+.alert{color:var(--amber)} .ok{color:var(--teal)}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;color:var(--mute);font-weight:500;font-size:28px;padding:0 24px 14px 0;border-bottom:2px solid var(--line)}
+td{padding:16px 24px 16px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.big{font-size:150px;font-weight:700;color:var(--teal);line-height:1}
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;background:#0E2238;border-top:3px solid var(--teal);
+  padding:18px 28px;font:20px/1.5 var(--sans);color:var(--ink);display:none;z-index:5}
+#notes.show{display:block}
+#notes h4{font-size:15px;color:var(--teal);font-weight:600;margin-bottom:6px}
+#help{position:fixed;top:10px;right:14px;font:14px var(--sans);color:#4E6A86;z-index:4}
+.notes{display:none}
+@media print{
+  @page{size:1920px 1080px;margin:0}
+  html,body{overflow:visible;background:var(--navy);height:auto}
+  #viewport{position:static;display:block}
+  #deck{transform:none!important;width:1920px;height:auto}
+  .slide{position:relative;opacity:1;visibility:visible;height:1080px;page-break-after:always;break-after:page;transition:none}
+  #notes,#help{display:none!important}
+}
+</style>
+</head>
+<body>
+<div id="help">← → / Space: move · F: fullscreen · S: speaker notes</div>
+<div id="viewport"><div id="deck">
+
+<!-- 1 -->
+<section class="slide" data-pos="0" data-label="">
+  <div style="margin-top:auto">
+    <h1>Kavix Linux</h1>
+    <p class="sub" style="margin-top:36px;font-size:46px;color:var(--ink)">A Kali-based Linux that watches and defends itself</p>
+    <p class="sub" style="margin-top:70px">CS 330 Operating Systems · Project-Based Learning</p>
+    <p class="sub">[team names] · [instructor name] · [date]</p>
+  </div>
+  <div style="flex:.6"></div>
+  <aside class="notes">Hello, we are [team names], and this is Kavix Linux, our CS 330 project. Kavix is Kali Linux with a built-in security daemon. Everything it does is built on an operating-systems concept from this course, and we will show it running live on Kali.</aside>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-pos="0" data-label="">
+  <h2>Kali attacks. Who defends Kali?</h2>
+  <div class="cols c2" style="align-items:center">
+    <div>
+      <p class="big">[number]</p>
+      <p class="sub" style="margin-top:20px">attack and testing tools ship with Kali</p>
+    </div>
+    <ul class="plain">
+      <li>No tool watches downloads for malware</li>
+      <li>No tool flags a hidden cryptominer</li>
+      <li>No tool spots processes stuck in a deadlock</li>
+      <li>Nothing checks if the kernel is hardened</li>
+    </ul>
+  </div>
+  <aside class="notes">Kali is built for attacking other systems. But the machine itself has nothing that watches files, processes or its own settings. We asked: what does an operating system need to defend itself? [Fill in the number of tools Kali ships, from the official Kali site.]</aside>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-pos="0" data-label="">
+  <h2>One daemon, five protections</h2>
+  <table>
+    <tr><th>Protection</th><th>What it does</th></tr>
+    <tr><td>Malware scan</td><td>Scans new files in 4 watched folders (ClamAV + SHA-256 list)</td></tr>
+    <tr><td>Process sentinel</td><td>Flags suspicious processes with 5 rules</td></tr>
+    <tr><td>Deadlock detector</td><td>Finds processes waiting on each other forever</td></tr>
+    <tr><td>Hardening audit</td><td>Scores the system on 14 checks</td></tr>
+    <tr><td>Desktop alerts</td><td>Pop-up within about a second</td></tr>
+  </table>
+  <p class="sub" style="margin-top:40px">It flags. A human decides. Kavix never deletes files or kills processes on its own.</p>
+  <aside class="notes">Kavix is one background service called kavixd, plus a command-line tool called kavix. It gives five protections, shown here. The important design rule is the last line: Kavix only reports; a person decides with sudo.</aside>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-pos="0.18" data-label="you are here: the whole path">
+  <h2>A file's journey in 6 steps</h2>
+  <svg viewBox="0 0 1660 560" width="1660" height="560" style="display:block" aria-label="file path diagram">
+    <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="22" markerHeight="22" refX="16" refY="11" orient="auto"><path d="M0,0 L22,11 L0,22 z" fill="#2EC4B6"/></marker></defs>
+    <g font-family="Segoe UI, sans-serif" fill="#E6EEF5">
+      <rect x="0" y="40" width="1660" height="120" rx="14" fill="#11263F" stroke="#1E3A5A" stroke-width="2"/>
+      <text x="30" y="90" font-size="26" fill="#8FA6BD">Linux kernel</text>
+      <text x="30" y="135" font-size="32">1  inotify: "file finished writing in ~/Downloads"</text>
+      <path d="M320 160 L320 250" stroke="#2EC4B6" stroke-width="5" marker-end="url(#ar)"/>
+      <g font-size="30">
+        <rect x="120" y="260" width="380" height="120" rx="14" fill="#0A1A2F" stroke="#2EC4B6" stroke-width="3"/>
+        <text x="150" y="310">2  kx-watch thread</text><text x="150" y="355" font-size="24" fill="#8FA6BD">producer</text>
+        <path d="M500 320 L580 320" stroke="#2EC4B6" stroke-width="5" marker-end="url(#ar)"/>
+        <rect x="590" y="260" width="360" height="120" rx="14" fill="#0A1A2F" stroke="#2EC4B6" stroke-width="3"/>
+        <text x="620" y="310">3  bounded queue</text><text x="620" y="355" font-size="24" fill="#8FA6BD">256 slots</text>
+        <path d="M950 320 L1030 320" stroke="#2EC4B6" stroke-width="5" marker-end="url(#ar)"/>
+        <rect x="1040" y="260" width="500" height="120" rx="14" fill="#0A1A2F" stroke="#2EC4B6" stroke-width="3"/>
+        <text x="1070" y="310">4  kx-scan-1..4 threads</text><text x="1070" y="355" font-size="24" fill="#8FA6BD">hash list + ClamAV (Unix socket)</text>
+        <path d="M1290 380 L1290 450" stroke="#2EC4B6" stroke-width="5" marker-end="url(#ar)"/>
+        <rect x="900" y="460" width="420" height="100" rx="14" fill="#0A1A2F" stroke="#2EC4B6" stroke-width="3"/>
+        <text x="930" y="522">5  kx-db: save event</text>
+        <path d="M900 510 L780 510" stroke="#2EC4B6" stroke-width="5" marker-end="url(#ar)"/>
+        <rect x="300" y="460" width="470" height="100" rx="14" fill="#0A1A2F" stroke="#F2B544" stroke-width="3"/>
+        <text x="330" y="522" fill="#F2B544">6  desktop pop-up (D-Bus)</text>
+      </g>
+    </g>
+  </svg>
+  <aside class="notes">Follow one downloaded file. The kernel tells our watcher thread the file is finished. The watcher puts it in a bounded queue, a scan thread checks it with our hash list and ClamAV, the database thread saves the event, and the user gets a desktop pop-up. That is kernel events, threads and three kinds of IPC in about one second.</aside>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-pos="0.18" data-label="">
+  <h2>Course chapters inside Kavix</h2>
+  <table>
+    <tr><th style="width:24%">OS concept</th><th style="width:44%">Where it lives</th><th>Show it with</th></tr>
+    <tr><td>OS structure</td><td>user-space daemon under systemd, talks to kernel via syscalls + /proc</td><td><code>kavix status</code></td></tr>
+    <tr><td>Processes</td><td>PCB fields read from /proc, 5 rules</td><td><code>kavix ps --tree</code></td></tr>
+    <tr><td>Threads</td><td>producer–consumer, 4 scan threads</td><td><code>kavix ps --threads PID</code></td></tr>
+    <tr><td>CPU scheduling</td><td>scan threads use SCHED_IDLE</td><td><code>kavix sched PID --threads</code></td></tr>
+    <tr><td>Deadlock</td><td>wait-for graph from /proc/locks</td><td><code>kavix deadlock</code></td></tr>
+    <tr><td>Protection</td><td>systemd sandbox, 2 capabilities, sysctl</td><td><code>kavix audit</code></td></tr>
+  </table>
+  <aside class="notes">This is the map for the rest of the talk. Each row is a chapter from the course, where it appears in Kavix, and the command that shows it. The next five slides take these one at a time.</aside>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-pos="0.36" data-label="processes">
+  <h2>Processes: reading the PCB from /proc</h2>
+  <div class="cols c37">
+    <table>
+      <tr><th>Rule</th><th>Flags a process that…</th></tr>
+      <tr><td><code>K-PROC-001</code></td><td>runs a deleted executable</td></tr>
+      <tr><td><code>K-PROC-002</code></td><td>runs from /tmp or similar</td></tr>
+      <tr><td><code>K-PROC-003</code></td><td>fakes a kernel-thread name</td></tr>
+      <tr><td><code>K-PROC-004</code></td><td>uses high CPU for a long time</td></tr>
+      <tr><td><code>K-PROC-005</code></td><td>leaves 3+ zombie children</td></tr>
+    </table>
+    <div class="shot" data-img="assets/fake-miner.png"><div class="ph"><b>[screenshot]</b>assets/fake-miner.png<br>kavix ps --suspicious after demos/fake_miner.sh<br>(K-PROC-001 to 004, 102% CPU)</div></div>
+  </div>
+  <aside class="notes">Every process has a process control block in the kernel, and Linux shows it as text under /proc. Kavix reads state, parent, threads and CPU time directly, with no libraries. Our harmless fake miner triggered rules 1 to 4 at 102 percent CPU, and the zombie demo triggered rule 5.</aside>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-pos="0.5" data-label="threads">
+  <h2>Threads: a bounded producer–consumer queue</h2>
+  <svg viewBox="0 0 1660 420" width="1660" height="420" aria-label="producer consumer diagram">
+    <defs><marker id="ar2" markerUnits="userSpaceOnUse" markerWidth="22" markerHeight="22" refX="16" refY="11" orient="auto"><path d="M0,0 L22,11 L0,22 z" fill="#2EC4B6"/></marker></defs>
+    <g font-family="Segoe UI, sans-serif" font-size="32" fill="#E6EEF5">
+      <rect x="0" y="150" width="300" height="120" rx="14" fill="#0A1A2F" stroke="#2EC4B6" stroke-width="3"/>
+      <text x="40" y="200">kx-watch</text><text x="40" y="245" font-size="24" fill="#8FA6BD">1 producer</text>
+      <path d="M300 210 L400 210" stroke="#2EC4B6" stroke-width="5" marker-end="url(#ar2)"/>
+      <g fill="#11263F" stroke="#2EC4B6" stroke-width="2">
+        <rect x="410" y="160" width="70" height="100"/><rect x="480" y="160" width="70" height="100"/><rect x="550" y="160" width="70" height="100"/>
+        <rect x="620" y="160" width="70" height="100" fill="#0A1A2F"/><rect x="690" y="160" width="70" height="100" fill="#0A1A2F"/><rect x="760" y="160" width="70" height="100" fill="#0A1A2F"/>
+      </g>
+      <text x="420" y="310" font-size="26" fill="#8FA6BD">queue: max 256 files</text>
+      <g stroke="#2EC4B6" stroke-width="5" fill="none" marker-end="url(#ar2)">
+        <path d="M830 210 L1060 50"/><path d="M830 210 L1060 160"/><path d="M830 210 L1060 270"/><path d="M830 210 L1060 380"/>
+      </g>
+      <g>
+        <rect x="1070" y="15" width="330" height="70" rx="12" fill="#0A1A2F" stroke="#2EC4B6" stroke-width="3"/><text x="1100" y="62">kx-scan-1</text>
+        <rect x="1070" y="125" width="330" height="70" rx="12" fill="#0A1A2F" stroke="#2EC4B6" stroke-width="3"/><text x="1100" y="172">kx-scan-2</text>
+        <rect x="1070" y="235" width="330" height="70" rx="12" fill="#0A1A2F" stroke="#2EC4B6" stroke-width="3"/><text x="1100" y="282">kx-scan-3</text>
+        <rect x="1070" y="345" width="330" height="70" rx="12" fill="#0A1A2F" stroke="#2EC4B6" stroke-width="3"/><text x="1100" y="392">kx-scan-4</text>
+      </g>
+      <text x="1430" y="225" font-size="26" fill="#8FA6BD">4 consumers</text>
+    </g>
+  </svg>
+  <ul class="plain" style="margin-top:40px">
+    <li>Queue full? The producer times out and drops, so memory can't run out</li>
+    <li>Lock order: <code>config_lock → subscribers_lock → stats_lock</code>, never held during I/O</li>
+  </ul>
+  <aside class="notes">One watcher thread produces file paths and four scan threads consume them. The queue is bounded at 256, so a flood of files cannot use up memory; the producer waits with a timeout and then drops. We avoid deadlock in our own daemon with one global lock order and no locks held during I/O.</aside>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-pos="0.62" data-label="CPU scheduling">
+  <h2>CPU scheduling: scans run as SCHED_IDLE</h2>
+  <div class="cols c37">
+    <div>
+      <p style="margin-bottom:28px">A foreground job and a background "scan" share one CPU. How much slower does the foreground job get?</p>
+      <p class="sub">SCHED_IDLE: almost no cost to the user. Other policies: more than double.</p>
+      <p class="sub" style="margin-top:40px;font-size:26px">Source: <code>kavix bench sched</code>, development machine (median of 3 runs). [Kali numbers if collected]</p>
+    </div>
+    <svg viewBox="0 0 900 560" width="900" height="560" aria-label="benchmark bar chart">
+      <g font-family="Segoe UI, sans-serif" font-size="28" fill="#E6EEF5">
+        <!-- scale: 4.0 s = 560 px wide area starting at x=300 -->
+        <text x="0" y="70">no background</text>
+        <rect x="300" y="38" width="249" height="48" fill="#8FA6BD"/><text x="560" y="72">1.78 s</text>
+        <text x="0" y="200">SCHED_OTHER</text>
+        <rect x="300" y="168" width="543" height="48" fill="#F2B544"/><text x="300" y="256" font-size="26" fill="#F2B544">3.88 s  (+118.5%)</text>
+        <text x="0" y="340">SCHED_BATCH</text>
+        <rect x="300" y="308" width="507" height="48" fill="#F2B544"/><text x="300" y="396" font-size="26" fill="#F2B544">3.62 s  (+104.0%)</text>
+        <text x="0" y="480">SCHED_IDLE</text>
+        <rect x="300" y="448" width="252" height="48" fill="#2EC4B6"/><text x="565" y="482" fill="#2EC4B6">1.80 s  (+1.2%)</text>
+      </g>
+    </svg>
+  </div>
+  <aside class="notes">Our scan threads switch themselves to SCHED_IDLE, the lowest priority Linux has, so normal work almost always wins the CPU. We measured it: pinned to one CPU, a normal background job slowed the foreground job by 118 percent, but SCHED_IDLE by only 1.2 percent. These numbers come from the development machine.</aside>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-pos="0.74" data-label="deadlock">
+  <h2>Deadlock: a cycle in the wait-for graph</h2>
+  <div class="cols c2">
+    <svg viewBox="0 0 760 520" width="760" height="520" aria-label="wait-for graph">
+      <defs><marker id="ar3" markerUnits="userSpaceOnUse" markerWidth="22" markerHeight="22" refX="16" refY="11" orient="auto"><path d="M0,0 L22,11 L0,22 z" fill="#F2B544"/></marker>
+            <marker id="ar4" markerUnits="userSpaceOnUse" markerWidth="22" markerHeight="22" refX="16" refY="11" orient="auto"><path d="M0,0 L22,11 L0,22 z" fill="#2EC4B6"/></marker></defs>
+      <g font-family="Segoe UI, sans-serif" font-size="28" fill="#E6EEF5">
+        <circle cx="140" cy="130" r="105" fill="#0A1A2F" stroke="#2EC4B6" stroke-width="4"/>
+        <text x="140" y="125" text-anchor="middle">deadlock-P1</text><text x="140" y="162" text-anchor="middle" font-size="24" fill="#8FA6BD">PID 25882</text>
+        <circle cx="620" cy="390" r="105" fill="#0A1A2F" stroke="#F2B544" stroke-width="4"/>
+        <text x="620" y="385" text-anchor="middle">deadlock-P2</text><text x="620" y="422" text-anchor="middle" font-size="24" fill="#F2B544">PID 25883 · victim</text>
+        <rect x="520" y="70" width="200" height="110" rx="10" fill="#11263F" stroke="#8FA6BD" stroke-width="3"/><text x="620" y="135" text-anchor="middle">lock A</text>
+        <rect x="40" y="340" width="200" height="110" rx="10" fill="#11263F" stroke="#8FA6BD" stroke-width="3"/><text x="140" y="405" text-anchor="middle">lock B</text>
+        <path d="M510 125 L255 128" stroke="#2EC4B6" stroke-width="4" marker-end="url(#ar4)"/><text x="300" y="105" font-size="22" fill="#2EC4B6">held by</text>
+        <path d="M250 395 L505 395" stroke="#2EC4B6" stroke-width="4" marker-end="url(#ar4)"/><text x="300" y="380" font-size="22" fill="#2EC4B6">held by</text>
+        <path d="M140 240 L140 330" stroke="#F2B544" stroke-width="4" stroke-dasharray="10 8" marker-end="url(#ar3)"/><text x="160" y="292" font-size="22" fill="#F2B544">waits for</text>
+        <path d="M620 280 L620 190" stroke="#F2B544" stroke-width="4" stroke-dasharray="10 8" marker-end="url(#ar3)"/><text x="635" y="245" font-size="22" fill="#F2B544">waits for</text>
+      </g>
+    </svg>
+    <div>
+      <p style="margin-bottom:20px">All 4 Coffman conditions present:</p>
+      <ul class="plain">
+        <li>Mutual exclusion</li><li>Hold and wait</li><li>No preemption</li><li>Circular wait</li>
+      </ul>
+      <p class="sub" style="margin-top:20px">Victim = least CPU time used → <span class="alert">25883</span></p>
+      <p class="sub">Prevention: <code>--ordered</code> → no deadlock</p>
+    </div>
+  </div>
+  <aside class="notes">Our demo starts two processes that take two file locks in opposite order, so each waits for the other forever. Kavix reads /proc/locks, builds a wait-for graph, finds the cycle with depth-first search and checks all four Coffman conditions. It suggests the process with the least CPU time as the victim, but a human must terminate it. Running the same demo with a fixed lock order prevents the deadlock.</aside>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-pos="0.86" data-label="protection">
+  <h2>Protection: least privilege</h2>
+  <div class="cols c2">
+    <ul class="plain">
+      <li>Runs as user <code>kavix</code>, not root</li>
+      <li>Only 2 capabilities: <code>CAP_DAC_READ_SEARCH</code>, <code>CAP_SYS_PTRACE</code></li>
+      <li>systemd sandbox: read-only system, Unix sockets only, watchdog restarts it if it hangs</li>
+      <li>15 kernel sysctl hardening settings (ASLR, hidden kernel pointers…)</li>
+    </ul>
+    <div style="display:flex;flex-direction:column;justify-content:center;align-items:flex-start">
+      <p class="big">100<span style="font-size:70px;color:var(--mute)">/100</span></p>
+      <p class="sub" style="margin-top:20px"><code>kavix audit</code> on Kali, 14 checks</p>
+      <p class="sub" style="font-size:28px">(firewall check needs sudo)</p>
+    </div>
+  </div>
+  <aside class="notes">If our daemon had a bug and ran as root, an attacker would own the whole system. So it runs as its own user with only two Linux capabilities, inside a systemd sandbox. The kavix audit command checks the hardening and scored 100 out of 100 on our Kali VM.</aside>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-pos="0.18" data-label="live on Kali">
+  <h2>Live demo on Kali: 4 steps</h2>
+  <div class="cols c2">
+    <div class="term"><span class="m"># 1 daemon is up</span>
+<span class="p">$</span> kavix status
+<span class="m"># 2 malware alert</span>
+<span class="p">$</span> kavix eicar ~/Downloads
+<span class="m"># 3 suspicious process</span>
+<span class="p">$</span> bash demos/fake_miner.sh
+<span class="p">$</span> kavix ps --suspicious
+<span class="m"># 4 deadlock</span>
+<span class="p">$</span> python3 demos/deadlock_demo.py &amp;
+<span class="p">$</span> kavix deadlock</div>
+    <div class="shot" data-img="assets/eicar-popup.png"><div class="ph"><b>[screenshot]</b>assets/eicar-popup.png<br>desktop pop-up: "Malware detected: eicar-test.com"<br>(event #10, both engines)</div></div>
+  </div>
+  <p class="sub" style="margin-top:30px">EICAR = harmless industry test file. No real malware anywhere. Demo time: [time limit]</p>
+  <aside class="notes">Now we show it live. First the daemon status, then the harmless EICAR test file, which both engines detect and which raises a pop-up. Then the fake miner and the deadlock demo. If anything fails live, the screenshots on the earlier slides are our backup.</aside>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-pos="0.5" data-label="bug we hit">
+  <h2>What went wrong: AppArmor vs. our sandbox</h2>
+  <div class="cols c2">
+    <div>
+      <p style="margin-bottom:24px"><span class="alert">Problem:</span> clamd refused the files we passed it</p>
+      <ul class="plain">
+        <li>systemd gave our daemon its own mount namespace</li>
+        <li>AppArmor saw a "disconnected path" and blocked clamd</li>
+      </ul>
+      <p style="margin-top:36px"><span class="ok">Fix:</span> stream the file's bytes to clamd (INSTREAM)</p>
+    </div>
+    <div class="term" style="align-self:center"><span class="m"># planned path</span>
+kavixd ──fd (SCM_RIGHTS)──▶ clamd  <span class="r">✗ denied</span>
+
+<span class="m"># fallback that works</span>
+kavixd ──bytes (INSTREAM)─▶ clamd  <span class="p">✓</span></div>
+  </div>
+  <aside class="notes">Our first design passed an open file descriptor to ClamAV, which is a neat IPC trick. But our own sandbox put the daemon in a separate mount namespace, and AppArmor then blocked clamd from using those files. We fixed it by sending the file contents over the socket instead. Two security layers clashed, and we learned to test them together.</aside>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-pos="1" data-label="">
+  <h2>Honest limits and next steps</h2>
+  <div class="cols c2">
+    <div>
+      <p class="sub" style="margin-bottom:24px">Limits</p>
+      <ul class="plain">
+        <li>Signature-based: misses brand-new malware</li>
+        <li>Only watched folders; alerts, doesn't block</li>
+        <li>Process rules are heuristics</li>
+      </ul>
+    </div>
+    <div>
+      <p class="sub" style="margin-bottom:24px">Next</p>
+      <ul class="plain">
+        <li>Bootable ISO: build script ready, needs 40 GB, next step</li>
+        <li>Installs today as a <code>.deb</code> package</li>
+        <li>fanotify blocking, eBPF, AppArmor profile, YARA</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Kavix is not a complete antivirus. It uses signatures, so brand-new malware can get past it, and it watches chosen folders rather than blocking every file access. The bootable ISO build script is ready but not built yet, because it needs 40 gigabytes; today Kavix installs as a Debian package.</aside>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-pos="1" data-label="">
+  <div style="margin:auto 0">
+    <h1>Thank you</h1>
+    <p class="sub" style="margin-top:40px;font-size:46px;color:var(--ink)">Questions?</p>
+    <p class="mono" style="margin-top:70px;font-size:40px">github.com/mhussainx94/Kavix-Linux</p>
+    <p class="sub" style="margin-top:20px">[team names]</p>
+  </div>
+  <aside class="notes">Thank you for listening. The code, tests and documentation are on GitHub at the link shown. We are happy to take questions; any of us can answer about any part.</aside>
+</section>
+
+</div></div>
+<div id="notes"><h4 id="notes-h"></h4><div id="notes-body"></div></div>
+
+<script>
+(function(){
+  const deck=document.getElementById('deck');
+  const slides=[...document.querySelectorAll('.slide')];
+  const N=slides.length;
+  // bottom "file path" marker, slide number, and screenshot slots
+  slides.forEach((s,i)=>{
+    const pos=parseFloat(s.dataset.pos||0);
+    if(pos>0){
+      const t=document.createElement('div');t.className='track';
+      t.innerHTML=`<i style="left:calc(${pos*100}% - 10px)"></i>`+(s.dataset.label?`<b style="left:${pos*100}%">${s.dataset.label}</b>`:'');
+      s.appendChild(t);
+    }
+    const n=document.createElement('div');n.className='num';n.textContent=`${i+1} / ${N}`;s.appendChild(n);
+  });
+  document.querySelectorAll('.shot[data-img]').forEach(box=>{
+    const img=new Image();
+    img.onload=()=>{box.innerHTML='';box.appendChild(img);box.classList.add('has-img');};
+    img.alt=box.textContent.trim();
+    img.src=box.dataset.img;
+  });
+  function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);deck.style.transform=`scale(${s})`;}
+  addEventListener('resize',fit);fit();
+  let cur=Math.min(Math.max(parseInt(location.hash.slice(1))||1,1),N)-1;
+  const notes=document.getElementById('notes');
+  function show(i){
+    cur=Math.min(Math.max(i,0),N-1);
+    slides.forEach((s,j)=>s.classList.toggle('active',j===cur));
+    history.replaceState(null,'','#'+(cur+1));
+    document.getElementById('notes-h').textContent=`Speaker notes — slide ${cur+1} of ${N}`;
+    const a=slides[cur].querySelector('.notes');
+    document.getElementById('notes-body').textContent=a?a.textContent:'';
+  }
+  addEventListener('keydown',e=>{
+    if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();show(cur+1);}
+    else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();show(cur-1);}
+    else if(e.key==='Home')show(0);
+    else if(e.key==='End')show(N-1);
+    else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+    else if(e.key==='s'||e.key==='S'){notes.classList.toggle('show');}
+  });
+  document.getElementById('viewport').addEventListener('click',e=>{show(e.clientX>innerWidth/2?cur+1:cur-1);});
+  document.body.classList.add('first');show(cur);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('first')));
+})();
+</script>
+</body>
+</html>
