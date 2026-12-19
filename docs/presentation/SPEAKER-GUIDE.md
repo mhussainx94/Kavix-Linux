@@ -1,15 +1,16 @@
 # Kavix Linux: speaker guide
 
-Slides: `docs/presentation/web/index.html` (press **S** for the notes on each slide).
+Slides: `docs/presentation/Kavix-Linux-OS-PBL.pptx` (15 slides, notes on every slide; opens in WPS Office).
+Web version: `docs/presentation/web/index.html` (14 slides, press **S** for notes; no Security Center slide yet).
 Team: [team names]. Time limit: [time limit].
 The presenter split below assumes three people. Replace `[Member A/B/C]` with names, or give everything to one name if you present alone.
-Aim for about 30 seconds per slide, plus the live demo on slide 11.
+Aim for about 30 seconds per slide, plus the live demo on slide 12.
 
 | Slides | Presenter | Topic |
 |---|---|---|
 | 1–5 | [Member A] | Intro, problem, architecture, concept map |
 | 6–10 | [Member B] | Processes, threads, scheduling, deadlock, protection |
-| 11–14 | [Member C] | Live demo, bug story, limits, questions |
+| 11–15 | [Member C] | Security Center, live demo, bug story, limits, questions |
 
 ---
 
@@ -83,28 +84,35 @@ Aim for about 30 seconds per slide, plus the live demo on slide 11.
 
 **Q:** Why not run as root? **A:** A bug in a root daemon gives away the whole system. Ours can read files and `/proc`, and nothing more.
 
-### 11. Live demo on Kali ([Member C])
+### 11. Kavix Security Center ([Member C])
+- `kavix top`: the whole system on one screen, live
+- Threat feed and suspicious processes at the top; scan queue (0/256), IDLE scan threads and deadlock monitor below
+- Read-only: to act, a person still runs `sudo kavix …`
+
+**Q:** Can you kill a process from the dashboard? **A:** No, on purpose. It only shows; terminating needs `sudo kavix terminate PID` with a typed confirmation.
+
+### 12. Live demo on Kali ([Member C])
 - Status → EICAR pop-up → fake miner → deadlock
 - EICAR is a harmless standard test file
 - If anything fails, point to the screenshots
 
 **Q:** Is EICAR real malware? **A:** No. It's a harmless text string that every antivirus agrees to detect, so detection can be tested safely.
 
-### 12. What went wrong: AppArmor ([Member C])
+### 13. What went wrong: AppArmor ([Member C])
 - Plan: pass the open file descriptor to clamd
 - Our sandbox's mount namespace caused AppArmor to deny it ("disconnected path")
 - Fix: send the bytes instead (INSTREAM)
 
 **Q:** What's a mount namespace? **A:** A private view of the filesystem mounts for a process. systemd's sandbox gives one to our daemon.
 
-### 13. Honest limits and next steps ([Member C])
+### 14. Honest limits and next steps ([Member C])
 - Signature-based; watched folders only; the rules are heuristics
 - ISO build script ready but not built (needs 40 GB); `.deb` installs today
 - Next: fanotify, eBPF, AppArmor profile, YARA
 
 **Q:** Do you have a bootable USB? **A:** Not yet. The build script is ready but needs 40 GB of disk; that is the next step.
 
-### 14. Thank you ([Member C])
+### 15. Thank you ([Member C])
 - Code, tests and docs are on GitHub
 - Invite questions; anyone can answer any slide
 
